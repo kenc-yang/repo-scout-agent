@@ -1,0 +1,4 @@
+{
+  "name":"repo-scout-agent","version":"1.0.0","private":true,"type":"module","license":"MIT",
+  "scripts":{"start":"node --env-file-if-exists=.env server.mjs","test":"node --test"},"engines":{"node":">=22.19.0"}
+}

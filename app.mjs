@@ -1,6 +1,7 @@
 import { parseRepositories, runWorkflow, reportMarkdown } from './agent.mjs';
 import { snapshot } from './fixtures.mjs';
 const $ = s => document.querySelector(s); let controller, report = '', rows = new Map(); const cache = new Map();
+const sampleRepos = [...new Set(snapshot.map(item => item.repo))];
 async function cachedFetch(url, options) { const item = cache.get(url); if (item && Date.now() - item.time < 300000) return new Response(item.body, { status: 200 }); const response = await fetch(url, options); if (response.ok) cache.set(url, { body: await response.clone().text(), time: Date.now() }); return response; }
 function onEvent(event) {
   const id = `${event.repo}/${event.tool}`; let row = rows.get(id);
@@ -15,10 +16,14 @@ function renderCards(results) {
     card.className = 'repo-card'; link.href = `https://github.com/${item.repo}`; link.target = '_blank'; link.rel = 'noreferrer'; link.textContent = `${item.repo} ↗`; title.append(link); text.textContent = item.data.description; meta.textContent = `${item.data.language || '未知'} / ${item.data.license} / ★ ${item.data.stars ?? '—'}`; card.append(title, text, meta); $('#cards').append(card);
   }
 }
-$('#mode').onchange = () => { $('#mode-note').textContent = $('#mode').value === 'sample' ? '使用本项目固定示例，不读取 GitHub，报告会明确标记。' : $('#mode').value === 'model' ? '模型自主选择只读工具，最多 5 轮、9 次工具调用，密钥仅在本地服务端。' : '公开 API 无需密钥，有匿名限流。读取结果在内存缓存 5 分钟。'; };
+$('#mode').onchange = () => {
+  const sample = $('#mode').value === 'sample'; $('#repos').readOnly = sample;
+  if (sample) $('#repos').value = sampleRepos.join('\n');
+  $('#mode-note').textContent = sample ? '展示 2026-12-07 读取的公开仓库快照，仓库列表固定，本次不发送网络请求。可切换实时模式查询其他仓库。' : $('#mode').value === 'model' ? '模型自主选择只读工具，最多 5 轮、9 次工具调用，密钥仅在本地服务端。' : '公开 API 无需密钥，有匿名限流。读取结果在内存缓存 5 分钟。';
+};
 $('#run').onsubmit = async event => {
   event.preventDefault(); let repos;
-  try { repos = $('#mode').value === 'sample' ? ['kenc-yang/evidence-rag'] : parseRepositories($('#repos').value); } catch (error) { $('#notice').textContent = error.message; return; }
+  try { repos = $('#mode').value === 'sample' ? sampleRepos : parseRepositories($('#repos').value); } catch (error) { $('#notice').textContent = error.message; return; }
   controller = new AbortController(); rows = new Map(); $('#trace').replaceChildren(); $('#cards').replaceChildren(); report = ''; $('#report').textContent = '调研进行中…'; $('#notice').textContent = ''; $('#start').disabled = true; $('#cancel').disabled = false; $('#download').disabled = true; $('#progress').textContent = 'RUNNING';
   const mode = $('#mode').value; $('#mode').disabled = true;
   try {
@@ -34,5 +39,6 @@ $('#run').onsubmit = async event => {
   finally { $('#start').disabled = false; $('#cancel').disabled = true; $('#mode').disabled = false; }
 };
 $('#cancel').onclick = () => controller?.abort();
+$('#mode').value = 'sample'; $('#mode').onchange();
 $('#download').onclick = () => { const url = URL.createObjectURL(new Blob([report], {type:'text/markdown;charset=utf-8'})); const link = document.createElement('a'); link.href = url; link.download = 'repo-scout-report.md'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
 if (['localhost','127.0.0.1'].includes(location.hostname)) fetch('./api/health').then(r => r.ok ? r.json() : null).then(data => { if (data?.modelConfigured) $('#mode option[value=model]').disabled = false; }).catch(() => {});

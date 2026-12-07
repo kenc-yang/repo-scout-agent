@@ -1,5 +1,5 @@
-import { parseRepositories, runWorkflow, reportMarkdown } from './agent.mjs';
-import { snapshot } from './fixtures.mjs';
+import { parseRepositories, runWorkflow, reportMarkdown } from './agent.mjs?v=20261207.3';
+import { snapshot } from './fixtures.mjs?v=20261207.3';
 const $ = s => document.querySelector(s); let controller, report = '', rows = new Map(); const cache = new Map();
 const sampleRepos = [...new Set(snapshot.map(item => item.repo))];
 async function cachedFetch(url, options) { const item = cache.get(url); if (item && Date.now() - item.time < 300000) return new Response(item.body, { status: 200 }); const response = await fetch(url, options); if (response.ok) cache.set(url, { body: await response.clone().text(), time: Date.now() }); return response; }

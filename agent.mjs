@@ -40,7 +40,10 @@ export function reportMarkdown(repos, results, goal = '技术选型调研') {
     if (meta) lines.push(meta.description || '暂无介绍', '', `- 主语言：${meta.language || '未知'}`, `- 许可证：${meta.license}`, `- Stars：${meta.stars ?? '未知'}（热度不代表适合度）`, `- 最近推送：${meta.pushedAt || '未知'}`, `- 元数据来源：${meta.source}`, `- 读取时间：${meta.fetchedAt}`, '');
     for (const item of results.filter(r => r.repo === repo)) {
       if (item.error) lines.push(`- ${item.tool} 未取得：${item.error}`);
-      if (item.tool === 'repo_readme' && item.data) lines.push('### README 摘录', `来源：${item.data.source}`, '', item.data.text.slice(0, 1600), '');
+      if (item.tool === 'repo_readme' && item.data) {
+        const excerpt = item.data.text.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/<[^>]*>/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^[\s#|·-]*$/gm, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1600);
+        lines.push('### README 文本摘录（已移除图片和 HTML 标记）', `来源：${item.data.source}`, '', excerpt || '原始片段主要为图片或标记，请打开来源查看完整文档。', '');
+      }
       if (item.tool === 'repo_issues' && item.data) lines.push('### 近期开放 Issue 样本', ...item.data.issues.map(i => `- ${i.title}：${i.url}`), item.data.issues.length ? '' : '无可展示的开放 Issue 样本。', '');
     }
     lines.push('### 人工复核清单', '- 在目标环境验证部署、模型兼容性、成本与许可证条款。', '- 用自己的业务样本检查质量；小规模 Issue 样本不能代表项目整体稳定性。', '');
